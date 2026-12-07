@@ -18,6 +18,7 @@ from infant_dx.main import infant_dx_iq
 from ct_brain_iq.main import run_ctiq_functions, evaluate_lens_sparing, assess_centrality
 
 import logging
+import logging.config
 # setup loggers
 logging.config.fileConfig('logging.conf', disable_existing_loggers=False)
 

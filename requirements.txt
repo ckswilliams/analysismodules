@@ -1,0 +1,23 @@
+# Install with: pip install -r requirements.txt
+fastapi==0.165.2
+uvicorn==0.55.0
+pydantic==2.14.4
+python-dotenv==1.2.4
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-image==0.26.0
+scikit-learn==1.9.1
+imageio==2.38.2
+matplotlib==3.11.2
+nibabel==5.5.0
+opencv-python-headless==5.1.0.95
+pydicom==3.0.2
+pynetdicom==3.0.4
+pyorthanc==2.0.0
+requests==2.34.2
+xmltodict==1.0.6
+
+# medphunc is not on PyPI; pinned to a commit on GitHub. Its setup.py declares
+# no dependencies, so anything it imports must be listed above.
+medphunc @ git+https://github.com/ckswilliams/medphunc@43960f7aa28b9c0cc6540cb8ecccfa38b8df2a20
