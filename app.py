@@ -62,67 +62,66 @@ async def root():
     return {"message": "Hello World"}
 
 @app.post("/")
-async def run_task(task: Task):
+def handle_task(task: Task) -> Result:
+    """Run one analysis. Plain ``def`` so FastAPI runs the (blocking) analysis in a worker thread.
+
+    Always answers with a Result: ``status`` is 'complete' with ``json_data`` on success, or
+    'failed' with ``error`` set, so the pipeline can tell the two apart.
+    """
     logger.info('Task received')
     logger.debug(task)
-    result_data = run_task(task)
-
-    result = Result(study_instance_uid = task.study_instance_uid_list[0],
-                    series_instance_uid = task.series_instance_uid_list[0],
-                    status = 'complete',
-                    task_name = task.task_name,
-                    json_data = json.dumps(result_data, cls=CustomJSONizer))
+    result = Result(study_instance_uid=task.study_instance_uid_list[0],
+                    series_instance_uid=task.series_instance_uid_list[0],
+                    task_name=task.task_name,
+                    status='failed')
+    try:
+        result.json_data = json.dumps(run_task(task), cls=CustomJSONizer)
+        result.status = 'complete'
+    except Exception as e:
+        logger.exception('Task %s failed for series %s', task.task_name, task.series_instance_uid_list[0])
+        result.error = f'{type(e).__name__}: {e}'
     return result
-    
-    
+
+
 class CustomJSONizer(json.JSONEncoder):
+    """Convert numpy scalars and arrays to native JSON types."""
     def default(self, obj):
         if isinstance(obj, np.bool_):
-            return super().encode(bool(obj))
-        elif isinstance(obj, np.ndarray):
-            return super().encode(obj.tolist())
-        else:
-            return super().default(obj)
-    
-    
-def run_task(task) -> bool:
-    """
-    sadss
+            return bool(obj)
+        if isinstance(obj, np.integer):
+            return int(obj)
+        if isinstance(obj, np.floating):
+            return float(obj)
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        return super().default(obj)
 
+
+def run_task(task) -> dict:
+    """
+    Fetch the task's primary series from Orthanc (moving it from PACS first if needed) and run
+    the requested analysis on it. Raises on any failure; ``handle_task`` turns that into a
+    failed Result.
     """
     logger.debug('Running task')
-    if task is None:
-        return True
-    if task.task_name not in tests.keys():
-        raise(NotImplementedError('No ' +task.task_name + ' available'))
+    if task.task_name not in tests:
+        raise NotImplementedError(f'No analysis named {task.task_name!r}. Available: {", ".join(tests)}')
     fnc = tests[task.task_name]
-    print('got fnc')
     try:
         logger.debug("Trying to retrieve series")
-        
         im, d, meta = thanks.retrieve_series(task.series_instance_uid_list[0])
     except ValueError:
         logger.debug("Failed to retrieve series, trying to move series to local Orthanc")
         logger.debug('Study UID: %s, Series UID: %s', task.study_instance_uid_list[0], task.series_instance_uid_list[0])
-        tt = thanks.Thank('series',StudyInstanceUID = task.study_instance_uid_list[0], SeriesInstanceUID=task.series_instance_uid_list[0])
+        tt = thanks.Thank('series', StudyInstanceUID=task.study_instance_uid_list[0],
+                          SeriesInstanceUID=task.series_instance_uid_list[0])
         tt.move()
         logger.debug("Move attempt complete")
         im, d, meta = thanks.retrieve_series(task.series_instance_uid_list[0])
         logger.debug("Successfully retrieved series")
-    except Exception as e:
-        logger.info("Processing failed for %s", task)
-        logger.debug(str(e))
-        return {'error': str(e)}
-        
-    try:
-        #logger.debug('Analysing series key %s Running task %s', task)
-        result = fnc(im=im, d=d)
-    except Exception as e:
-        logger.error('Task failed' + str(e))
-        return {'error': str(e)}
+    result = fnc(im=im, d=d)
     logger.debug('Completed task')
     return result
-
 
 
 tests = {'CTBrainQuality':run_ctiq_functions,

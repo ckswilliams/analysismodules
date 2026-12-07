@@ -21,7 +21,7 @@ session start to do the setup above.
 - `app.py` – FastAPI app. `POST /` takes `Task` (`study_instance_uid_list`,
   `series_instance_uid_list`, `task_name`), returns `Result` (`status`, `error`, `json_data`).
   The `tests` dict maps `task_name` to an analysis function `fn(im, d) -> dict`.
-  Note: the module-level `run_task` function shadows the endpoint of the same name.
+  The endpoint is `handle_task`; `run_task` fetches the series and runs the analysis.
 - `ct_brain_iq/` – CT brain image quality (noise, MTF, NPS, detectability), eye lens sparing
   (`eyeballer.py`), isocentre centrality.
 - `wed/` – water-equivalent diameter and SSDE.
@@ -39,7 +39,8 @@ key and `access_location` set to this service's URL.
 - `medphunc` (GitHub only, pinned in `requirements.txt`) reads its PACS/Orthanc config at import
   time from the hyphenated env var `MEDPHUNC-PACSCONFIG`; set it in `.env` (dotenv handles the
   hyphen). Without it, `import app` fails with FileNotFoundError.
-- Known bug: when retrieval or analysis fails, the error is returned inside `json_data` with
-  `status: complete` and `error: None`, so the pipeline records it as a success.
-- An unknown `task_name` raises NotImplementedError, which FastAPI returns as a 500.
+- `POST /` always answers 200 with a Result. Any failure (unknown `task_name`, retrieval,
+  analysis, JSON encoding) gives `status: failed`, `error` set and `json_data: null`. Analysis
+  functions should just raise on failure; don't return `{"error": ...}`.
+- `CustomJSONizer` turns numpy scalars/arrays into native JSON numbers, bools and lists.
 - Never commit `.env`, real `configs/*.json`, or any patient data or images.

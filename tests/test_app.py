@@ -1,3 +1,4 @@
+import json
 from unittest.mock import patch
 
 import numpy as np
@@ -20,8 +21,39 @@ def test_registered_tasks():
     assert set(app.tests) == {'CTBrainQuality', 'EyeLens', 'Isocenter', 'WED', 'Infant CXR IQ'}
 
 
-def test_unknown_task_is_server_error():
-    assert client.post('/', json=task('Nope')).status_code == 500
+def test_unknown_task_is_reported_as_failed():
+    r = client.post('/', json=task('Nope'))
+    assert r.status_code == 200
+    body = r.json()
+    assert body['status'] == 'failed'
+    assert 'Nope' in body['error']
+    assert body['json_data'] is None
+
+
+def test_retrieval_failure_is_reported_as_failed():
+    with patch('app.thanks.retrieve_series', side_effect=RuntimeError('orthanc down')):
+        body = client.post('/', json=task()).json()
+    assert body['status'] == 'failed'
+    assert 'orthanc down' in body['error']
+    assert body['json_data'] is None
+
+
+def test_analysis_failure_is_reported_as_failed():
+    def broken(im, d):
+        raise ValueError('no lens found')
+    with patch('app.thanks.retrieve_series', return_value=(np.zeros((2, 2)), None, None)), \
+            patch.dict(app.tests, {'WED': broken}):
+        body = client.post('/', json=task()).json()
+    assert body['status'] == 'failed'
+    assert body['error'] == 'ValueError: no lens found'
+
+
+def test_numpy_values_are_encoded_as_native_json():
+    fake = {'flag': np.bool_(True), 'count': np.int64(3), 'arr': np.array([1, 2])}
+    with patch('app.thanks.retrieve_series', return_value=(np.zeros((2, 2)), None, None)), \
+            patch.dict(app.tests, {'WED': lambda im, d: fake}):
+        body = client.post('/', json=task()).json()
+    assert json.loads(body['json_data']) == {'flag': True, 'count': 3, 'arr': [1, 2]}
 
 
 def test_successful_task_returns_json_data():
