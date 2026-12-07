@@ -7,7 +7,8 @@ series from Orthanc via `medphunc`, runs the named analysis and returns the resu
 ## Commands
 
 ```bash
-scripts/setup_dev.sh  # needs Python >=3.12 (uses active conda env, or PYTHON=...);            # venv in .venv, deps, .env from .env.example
+scripts/setup_dev.sh                 # venv in .venv, deps, .env from .env.example
+                                     # needs Python >=3.12; uses the active conda env, or PYTHON=...
 source .venv/bin/activate
 pytest -q                       # tests mock PACS/Orthanc; no network needed
 uvicorn app:app --reload        # run from the repo root (logging.conf is loaded relative to cwd)
