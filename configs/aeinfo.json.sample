@@ -1,0 +1,32 @@
+{
+  "dicom":{
+    "physicspc":{
+      "aet":"MEDPHYS01",
+      "address":"1.1.1.1",
+      "port":104},
+    "openrem":{
+      "aet":"OPENREM",
+      "address":"2.2.2.2",
+      "port":104},
+    "pacs":{
+      "aet":"PACS",
+      "address":"3.3.3.3",
+      "port":104},
+    "default":{
+      "me":"physicspc",
+      "remote":"pacs"}
+  }, 
+  "orthanc":{
+    "imgtlbx":{
+      "url":"http://4.4.4.4:8042",
+      "username": "",
+      "password": ""
+    },
+    "physicspc":{
+      "url":"http://1.1.1.1:8042/",
+      "username": "",
+      "password": ""
+    },
+    "default": "physicspc"
+  }
+}
