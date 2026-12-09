@@ -31,7 +31,8 @@ docker run -d -p 8000:8000 -v $PWD/configs/aeinfo.json:/config/aeinfo.json:ro im
 In the full stack it runs as the `modules-core` service of the image-analysis-pipeline
 `docker-compose.yml`, which builds it from a checkout of this repo. The Orthanc url in
 `aeinfo.json` must be reachable from inside the container (`localhost` is the container itself).
-Behind a TLS-inspecting proxy, add `--secret id=extra_ca,src=/path/to/ca-bundle.pem` to the build.
+Behind a proxy, see "Building behind a proxy" in the pipeline's `docker/README.md`; a TLS-inspecting
+proxy's CA certificate goes in `docker/certs/<name>.crt` here.
 
 ## API
 

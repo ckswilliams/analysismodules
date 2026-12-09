@@ -4,3 +4,6 @@ __pycache__/
 .env
 .pytest_cache/
 configs/*.json
+
+# proxy CA certificates for docker builds
+docker/certs/*.crt

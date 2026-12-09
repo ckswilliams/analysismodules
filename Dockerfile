@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Core analysis modules service. Serves the module HTTP contract on port 8000:
 #   POST /  {study_instance_uid_list, series_instance_uid_list, task_name} -> {status, error, json_data}
 # Needs the medphunc PACS/Orthanc config mounted at /config/aeinfo.json.
@@ -14,12 +13,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Behind a TLS-inspecting proxy, pass its CA bundle as a build secret:
-#   docker build --secret id=extra_ca,src=/path/to/ca-bundle.pem .
-COPY requirements.txt .
-RUN --mount=type=secret,id=extra_ca,required=false \
-    if [ -s /run/secrets/extra_ca ]; then \
-        export PIP_CERT=/run/secrets/extra_ca; \
+# Behind a TLS-inspecting proxy, put its CA certificate(s) in docker/certs/*.crt before building
+# (and pass --build-arg HTTPS_PROXY=...). Works with both the legacy builder and BuildKit.
+COPY docker/certs/ /usr/local/share/ca-certificates/extra/
+COPY requirements.txt requirements.txt
+RUN if ls /usr/local/share/ca-certificates/extra/*.crt >/dev/null 2>&1; then \
+        update-ca-certificates \
+        && export PIP_CERT=/etc/ssl/certs/ca-certificates.crt; \
     fi \
     && pip install -r requirements.txt
 
