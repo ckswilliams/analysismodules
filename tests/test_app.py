@@ -18,7 +18,7 @@ def test_root():
 
 
 def test_registered_tasks():
-    assert set(app.tests) == {'CTBrainQuality', 'EyeLens', 'Isocenter', 'WED', 'Infant CXR IQ'}
+    assert set(app.tests) == {'CTBrainQuality', 'EyeLens', 'Isocenter', 'WED', 'Infant CXR IQ', 'CTOrganNoise'}
 
 
 def test_unknown_task_is_reported_as_failed():
@@ -64,3 +64,16 @@ def test_successful_task_returns_json_data():
     assert body['status'] == 'complete'
     assert body['error'] is None
     assert '1.5' in body['json_data']
+
+
+def test_meta_is_passed_to_analyses_that_accept_it():
+    seen = {}
+
+    def needs_meta(im, d, meta):
+        seen['meta'] = meta
+        return {}
+    with patch('app.thanks.retrieve_series', return_value=(np.zeros((2, 2)), None, ('start', 'end'))), \
+            patch.dict(app.tests, {'WED': needs_meta}):
+        body = client.post('/', json=task()).json()
+    assert body['status'] == 'complete'
+    assert seen['meta'] == ('start', 'end')

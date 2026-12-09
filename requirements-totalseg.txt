@@ -1,0 +1,5 @@
+# Extra packages for the modules-totalseg image (Dockerfile.totalseg), on top of requirements.txt.
+# torch is installed first in the Dockerfile from the CPU-only index (TORCH_INDEX_URL), which keeps the
+# image ~3 GB smaller than the CUDA build on PyPI. For local use: pip install torch, then this file.
+TotalSegmentator==2.18.0
+nnunetv2==2.8.1
