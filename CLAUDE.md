@@ -12,6 +12,7 @@ scripts/setup_dev.sh                 # venv in .venv, deps, .env from .env.examp
 source .venv/bin/activate
 pytest -q                       # tests mock PACS/Orthanc; no network needed
 uvicorn app:app --reload        # run from the repo root (logging.conf is loaded relative to cwd)
+docker build -t imgtoolbox-modules-core .   # config mounted at /config/aeinfo.json; see README
 ```
 
 In Claude Code on the web, `.claude/settings.json` runs `scripts/claude_session_start.sh` at

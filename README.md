@@ -18,6 +18,21 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 
 `.env` (created from `.env.example`) points `MEDPHUNC-PACSCONFIG` at your config file.
 
+## Docker
+
+The image serves the API on port 8000 and reads the medphunc PACS/Orthanc config from
+`/config/aeinfo.json`:
+
+```bash
+docker build -t imgtoolbox-modules-core .
+docker run -d -p 8000:8000 -v $PWD/configs/aeinfo.json:/config/aeinfo.json:ro imgtoolbox-modules-core
+```
+
+In the full stack it runs as the `modules-core` service of the image-analysis-pipeline
+`docker-compose.yml`, which builds it from a checkout of this repo. The Orthanc url in
+`aeinfo.json` must be reachable from inside the container (`localhost` is the container itself).
+Behind a TLS-inspecting proxy, add `--secret id=extra_ca,src=/path/to/ca-bundle.pem` to the build.
+
 ## API
 
 `POST /` with

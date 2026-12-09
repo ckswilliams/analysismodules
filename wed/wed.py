@@ -8,7 +8,8 @@ import pydicom
 def wed(im: np.array, d: pydicom.Dataset) -> dict:
     
     wed = WED.from_volume(im, d, method='full')
-    wed.wed_results['ssde'] = wed.ssde.iloc[0]
+    # WED.ssde is already a single value (medphunc takes .iloc[0] itself)
+    wed.wed_results['ssde'] = wed.ssde
     
     return wed.wed_results
 
