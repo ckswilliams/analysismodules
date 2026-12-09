@@ -30,13 +30,17 @@ session start to do the setup above.
   (`eyeballer.py`), isocentre centrality.
 - `wed/` – water-equivalent diameter and SSDE.
 - `infant_dx/` – infant chest X-ray image quality.
+- `organ_noise/` – `CTOrganNoise`: TotalSegmentator organ masks + medphunc noise maps. Only works in the
+  `Dockerfile.totalseg` image (torch, TotalSegmentator, weights); `segmentation.py` imports TotalSegmentator
+  lazily so modules-core still starts. `medphunc_candidates.py` is generic code meant to move into medphunc;
+  Chris makes medphunc changes himself, so suggest medphunc code there rather than editing medphunc.
 - `tests/` – pytest; `conftest.py` sets the dummy PACS config and cwd. `test_module_service.py`
   covers the framework with fake analyses; `test_app.py` covers modules-core.
 
 ## Adding an analysis
 
 Write `fn(im: np.ndarray, d: pydicom.Dataset) -> dict` (add a `meta` parameter to also get
-medphunc's slice metadata) in its own package, and register it in `ANALYSES` in `app.py` as
+medphunc's `(start_point, end_point)` slice positions) in its own package, and register it in `ANALYSES` in `app.py` as
 `Analysis(name, fn, version)`. In the pipeline admin, add a `Module` with `module_name` equal to
 `name` and `access_location` set to this service's URL. **Bump the version whenever a change could
 alter the results**: the pipeline stores it with every result.
@@ -53,4 +57,7 @@ alter the results**: the pipeline stores it with every result.
 - Jobs live in memory and run one at a time (`MODULE_WORKERS`); medphunc's PACS/Orthanc globals
   are not known to be thread safe, so keep it at 1 unless that changes.
 - `POST /` is the old synchronous contract, kept until the pipeline uses `/jobs`.
+- TotalSegmentator uses multiprocessing (spawn): scripts that call it need an `if __name__ == '__main__':` guard.
+  Segmentations run one at a time (a lock in `organ_noise/segmentation.py`, plus the single job worker);
+  the modules-totalseg container's RAM is sized for one at a time.
 - Never commit `.env`, real `configs/*.json`, or any patient data or images.

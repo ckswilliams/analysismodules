@@ -33,7 +33,7 @@ def test_health():
 def test_registered_analyses_have_versions():
     info = client.get('/info').json()
     assert {a['name'] for a in info['analyses']} == {'CTBrainQuality', 'EyeLens', 'Isocenter', 'WED',
-                                                     'Infant CXR IQ'}
+                                                     'Infant CXR IQ', 'CTOrganNoise'}
     assert all(a['version'] and a['module_version'].startswith(a['version'] + '+') for a in info['analyses'])
     assert info['contract_version'] == '2'
 
@@ -79,3 +79,19 @@ def test_successful_task_returns_json_data_and_version():
     assert body['error'] is None
     assert json.loads(body['json_data']) == {'value': 1.5, 'flag': True}
     assert body['module_version'].startswith('1.0.0+')
+
+
+def test_meta_is_passed_to_analyses_that_accept_it():
+    seen = {}
+
+    def needs_meta(im, d, meta):
+        seen['meta'] = meta
+        return {'ok': 1}
+    with loaded(meta=('start', 'end')), fake_analysis(needs_meta):
+        body = client.post('/', json=task()).json()
+    assert body['status'] == 'complete'
+    assert seen['meta'] == ('start', 'end')
+
+
+def test_organ_noise_is_registered_with_meta():
+    assert app.app.state.jobs.analyses['CTOrganNoise'].wants_meta
