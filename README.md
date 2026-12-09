@@ -34,12 +34,30 @@ In the full stack it runs as the `modules-core` service of the image-analysis-pi
 Behind a proxy, see "Building behind a proxy" in the pipeline's `docker/README.md`; a TLS-inspecting
 proxy's CA certificate goes in `docker/certs/<name>.crt` here.
 
-## API
+## API (contract version 2)
 
-`POST /` with
+Every module service is built with the shared framework in `module_service/`, so they all speak the same
+contract (`module_service/contract.py`):
 
-```json
-{"study_instance_uid_list": ["..."], "series_instance_uid_list": ["..."], "task_name": "WED"}
-```
+| Request | Answer |
+|---|---|
+| `GET /info` | the service's analyses, each with `version` and `module_version` |
+| `POST /jobs` with `{job_id, study_instance_uid_list, series_instance_uid_list, task_name}` | `202` and the job, status `queued`. Submitting a known `job_id` again returns that job. |
+| `GET /jobs/{job_id}` | the job: `status` (`queued`, `running`, `complete`, `failed`), `json_data` (an object), `error`, `warnings`, `module_version`, timestamps. `404` if the service doesn't know the job (it keeps jobs in memory, so after a restart the caller submits again). |
+| `POST /` with `{study_instance_uid_list, series_instance_uid_list, task_name}` | the synchronous contract version 1: waits for the result and returns `{status, error, json_data (a JSON string), module_version, warnings}` |
 
-returns `{"study_instance_uid", "series_instance_uid", "task_name", "status", "error", "json_data"}`.
+Jobs run one at a time by default (`MODULE_WORKERS`). The pipeline moves the data into Orthanc before it
+submits a job; a service only reads the series from Orthanc and fails the job if it isn't there.
+
+`module_version` is `<analysis version>+<build>`. The build comes from `MODULE_SERVICE_BUILD`, which the
+Dockerfile takes as a build argument (`--build-arg MODULE_SERVICE_BUILD=$(git rev-parse --short HEAD)`).
+
+## Adding an analysis
+
+Write `fn(im, d) -> dict` (or `fn(im, d, meta)` to get medphunc's slice metadata), raise on failure, and register
+it in `ANALYSES` in `app.py` with a version, e.g. `Analysis('WED', wed, '1.0.0')`. Bump the version whenever a
+change could alter the results. A combined analysis may report a failed part as `{"part": {"error": "..."}}`;
+that part becomes a warning and the rest is kept.
+
+A separate service (its own image, e.g. for heavy dependencies) is a small app module calling
+`module_service.create_app([...], service_name='...')`.
