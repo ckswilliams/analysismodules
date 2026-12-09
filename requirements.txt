@@ -18,6 +18,6 @@ pyorthanc==2.0.0
 requests==2.34.2
 xmltodict==1.0.6
 
-# medphunc is not on PyPI; pinned to a commit on GitHub. Its setup.py declares
+# medphunc is not on PyPI; pinned to a commit on GitHub (archive URL, so no git is needed). Its setup.py declares
 # no dependencies, so anything it imports must be listed above.
-medphunc @ git+https://github.com/ckswilliams/medphunc@43960f7aa28b9c0cc6540cb8ecccfa38b8df2a20
+medphunc @ https://github.com/ckswilliams/medphunc/archive/43960f7aa28b9c0cc6540cb8ecccfa38b8df2a20.tar.gz
