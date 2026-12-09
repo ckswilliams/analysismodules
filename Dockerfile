@@ -1,6 +1,6 @@
-# Core analysis modules service. Serves the module HTTP contract on port 8000:
-#   POST /  {study_instance_uid_list, series_instance_uid_list, task_name} -> {status, error, json_data}
+# Core analysis modules service. Serves the module HTTP contract (module_service/contract.py) on port 8000.
 # Needs the medphunc PACS/Orthanc config mounted at /config/aeinfo.json.
+# Pass --build-arg MODULE_SERVICE_BUILD=$(git rev-parse --short HEAD) so results record which build made them.
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -24,6 +24,8 @@ RUN if ls /usr/local/share/ca-certificates/extra/*.crt >/dev/null 2>&1; then \
     && pip install -r requirements.txt
 
 COPY . .
+ARG MODULE_SERVICE_BUILD=dev
+ENV MODULE_SERVICE_BUILD=${MODULE_SERVICE_BUILD}
 RUN useradd --create-home --uid 1000 app
 USER app
 

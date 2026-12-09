@@ -42,6 +42,8 @@ RUN if ls /usr/local/share/ca-certificates/extra/*.crt >/dev/null 2>&1; then \
 setup_totalseg(); set_config_key('send_usage_stats', False)"
 
 COPY . .
+ARG MODULE_SERVICE_BUILD=dev
+ENV MODULE_SERVICE_BUILD=${MODULE_SERVICE_BUILD}
 # TotalSegmentator updates config.json in its home dir on every run, so the app user must own it
 RUN useradd --create-home --uid 1000 app && chown -R app /opt/totalsegmentator
 USER app

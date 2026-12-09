@@ -31,10 +31,4 @@ def calculate_low_variance_region_median_std(im):
 
 def infant_dx_iq(im, d):
 
-    try:
-        results  = calculate_low_variance_region_median_std(im)
-    except Exception as e:
-        results = {'error':str(e)}
-
-
-    return results
+    return calculate_low_variance_region_median_std(im)
