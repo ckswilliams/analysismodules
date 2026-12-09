@@ -8,6 +8,7 @@ from pydantic import BaseModel
 import numpy as np
 import pydicom
 
+import inspect
 import json
 
 from medphunc.pacs import thanks
@@ -16,6 +17,7 @@ from wed.wed import wed
 from infant_dx.main import infant_dx_iq
 
 from ct_brain_iq.main import run_ctiq_functions, evaluate_lens_sparing, assess_centrality
+from organ_noise.main import ct_organ_noise
 
 import logging
 import logging.config
@@ -119,7 +121,10 @@ def run_task(task) -> dict:
         logger.debug("Move attempt complete")
         im, d, meta = thanks.retrieve_series(task.series_instance_uid_list[0])
         logger.debug("Successfully retrieved series")
-    result = fnc(im=im, d=d)
+    kwargs = {'im': im, 'd': d}
+    if 'meta' in inspect.signature(fnc).parameters:
+        kwargs['meta'] = meta  # slice positions, for analyses that need the volume geometry
+    result = fnc(**kwargs)
     logger.debug('Completed task')
     return result
 
@@ -128,4 +133,5 @@ tests = {'CTBrainQuality':run_ctiq_functions,
          'EyeLens':evaluate_lens_sparing,
          'Isocenter':assess_centrality,
          'WED':wed,
-         'Infant CXR IQ':infant_dx_iq}
+         'Infant CXR IQ':infant_dx_iq,
+         'CTOrganNoise':ct_organ_noise}

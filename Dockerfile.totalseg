@@ -1,0 +1,51 @@
+# TotalSegmentator analysis service (CTOrganNoise). Same HTTP contract and app as modules-core, but with
+# PyTorch, TotalSegmentator and its model weights, so it is its own image:
+#   docker build -f Dockerfile.totalseg -t imgtoolbox-modules-totalseg .
+# Runs on CPU. One segmentation needs ~5-12 GB of RAM depending on the scan size.
+# Needs the medphunc PACS/Orthanc config mounted at /config/aeinfo.json.
+FROM python:3.13-slim
+
+# CPU-only PyTorch. Use https://download.pytorch.org/whl/cu128 (or similar) and TOTALSEG_DEVICE=gpu for a GPU,
+# or https://pypi.org/simple if download.pytorch.org is blocked (pulls the larger CUDA build).
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+ARG TORCH_VERSION=2.15.0
+# Model weights baked into the image, so the container needs no internet at run time.
+# total_fast = 3 mm model (ORGAN_NOISE_FAST=1); add "total" (~1.5 GB more) to allow ORGAN_NOISE_FAST=0.
+ARG TOTALSEG_TASKS="total_fast"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    MPLBACKEND=Agg \
+    MPLCONFIGDIR=/tmp/matplotlib \
+    MEDPHUNC-PACSCONFIG=/config/aeinfo.json \
+    TOTALSEG_HOME_DIR=/opt/totalsegmentator \
+    TOTALSEG_DEVICE=cpu \
+    ORGAN_NOISE_FAST=1
+
+WORKDIR /app
+
+# Behind a TLS-inspecting proxy, put its CA certificate(s) in docker/certs/*.crt before building
+# (and pass --build-arg HTTPS_PROXY=...). Works with both the legacy builder and BuildKit.
+COPY docker/certs/ /usr/local/share/ca-certificates/extra/
+COPY requirements.txt requirements-totalseg.txt ./
+RUN if ls /usr/local/share/ca-certificates/extra/*.crt >/dev/null 2>&1; then \
+        update-ca-certificates \
+        && export PIP_CERT=/etc/ssl/certs/ca-certificates.crt \
+        && export REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt; \
+    fi \
+    && pip install --index-url "$TORCH_INDEX_URL" "torch==$TORCH_VERSION" \
+    && pip install -r requirements.txt -r requirements-totalseg.txt \
+    && for task in $TOTALSEG_TASKS; do totalseg_download_weights -t "$task"; done \
+    && python -c "from totalsegmentator.config import setup_totalseg, set_config_key; \
+setup_totalseg(); set_config_key('send_usage_stats', False)"
+
+COPY . .
+# TotalSegmentator updates config.json in its home dir on every run, so the app user must own it
+RUN useradd --create-home --uid 1000 app && chown -R app /opt/totalsegmentator
+USER app
+
+EXPOSE 8000
+# logging.conf is loaded relative to the working directory, so run from /app
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
