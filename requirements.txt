@@ -20,4 +20,4 @@ xmltodict==1.0.6
 
 # medphunc is not on PyPI; pinned to a commit on GitHub (archive URL, so no git is needed). Its setup.py declares
 # no dependencies, so anything it imports must be listed above.
-medphunc @ https://github.com/ckswilliams/medphunc/archive/43960f7aa28b9c0cc6540cb8ecccfa38b8df2a20.tar.gz
+medphunc @ https://github.com/ckswilliams/medphunc/archive/0d0430b35fd3c84043443076475f2eaec5a5d441.tar.gz
